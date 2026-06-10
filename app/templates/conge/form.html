@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Nouvelle demande de congé{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ url_for('conge.liste') }}">Congés</a></span>
+  <span class="breadcrumb-item active">Nouvelle demande</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-umbrella-beach"></i> Nouvelle demande de congé</h1>
+    <p class="page-subtitle">Remplissez le formulaire pour soumettre votre demande</p>
+  </div>
+  <a href="{{ url_for('conge.liste') }}" class="btn btn-secondary">
+    <i class="fas fa-arrow-left"></i> Retour
+  </a>
+</div>
+
+<div class="form-card">
+  <form method="POST" action="{{ url_for('conge.nouveau') }}">
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="id_type_conge">Type de congé *</label>
+        <select id="id_type_conge" name="id_type_conge" class="form-control" required>
+          <option value="">— Sélectionner —</option>
+          {% for t in types_conge %}
+          <option value="{{ t.id_type_conge }}">{{ t.nom }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Solde restant</label>
+        <div class="form-control" style="cursor:default;font-weight:700" id="solde_display">
+          <span style="color:var(--text-muted)">—</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="date_debut">Date de début *</label>
+        <input type="date" id="date_debut" name="date_debut" class="form-control" min="{{ today }}" required/>
+      </div>
+
+      <div class="form-group">
+        <label for="date_fin">Date de fin *</label>
+        <input type="date" id="date_fin" name="date_fin" class="form-control" min="{{ today }}" required/>
+      </div>
+
+      <div class="form-group">
+        <label>Nombre de jours</label>
+        <div class="form-control" style="cursor:default;color:var(--accent);font-weight:700" id="nombre_jours_display">–</div>
+      </div>
+
+      <div class="form-group full">
+        <label for="motif">Motif / Justification</label>
+        <textarea id="motif" name="motif" class="form-control"
+                  placeholder="Décrivez brièvement le motif de votre congé..."></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-paper-plane"></i> Soumettre la demande
+      </button>
+      <a href="{{ url_for('conge.liste') }}" class="btn btn-secondary">
+        <i class="fas fa-times"></i> Annuler
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script id="soldes-data" type="application/json">{{ soldes | tojson | safe }}</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var soldes = JSON.parse(document.getElementById('soldes-data').textContent);
+  var typeSelect = document.getElementById('id_type_conge');
+  var soldeDisplay = document.getElementById('solde_display');
+  var dateDebut = document.getElementById('date_debut');
+  var dateFin = document.getElementById('date_fin');
+  var nbJours = document.getElementById('nombre_jours_display');
+
+  function updateSolde() {
+    var id = parseInt(typeSelect.value);
+    var s = soldes[id];
+    if (!s) {
+      soldeDisplay.innerHTML = '<span style="color:var(--text-muted)">—</span>';
+      return;
+    }
+    if (s.plafond === null) {
+      soldeDisplay.innerHTML = '<span style="color:var(--success)">Illimité</span>';
+    } else {
+      var color = s.restant <= 0 ? 'var(--danger)' : s.restant <= 3 ? 'var(--warning)' : 'var(--success)';
+      soldeDisplay.innerHTML = '<span style="color:' + color + '">' + s.restant + ' / ' + s.plafond + ' jours</span>';
+    }
+  }
+
+  function calcJours() {
+    if (!dateDebut || !dateFin || !nbJours) return;
+    if (dateDebut.value) dateFin.min = dateDebut.value;
+    var d1 = new Date(dateDebut.value);
+    var d2 = new Date(dateFin.value);
+    if (d2 >= d1) {
+      var diff = Math.round((d2 - d1) / 86400000) + 1;
+      nbJours.textContent = diff + ' jour' + (diff > 1 ? 's' : '');
+    } else {
+      nbJours.textContent = '–';
+    }
+  }
+
+  if (typeSelect) typeSelect.addEventListener('change', updateSolde);
+  if (dateDebut) dateDebut.addEventListener('change', calcJours);
+  if (dateFin) dateFin.addEventListener('change', calcJours);
+
+  updateSolde();
+});
+</script>
+{% endblock %}

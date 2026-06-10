@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item active">Notifications</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-bell"></i> Mes Notifications</h1>
+    <p class="page-subtitle">Toutes vos alertes et mises à jour</p>
+  </div>
+  {% if notifications %}
+  <form method="POST" action="{{ url_for('notification.tout_lire') }}">
+    <button type="submit" class="btn btn-secondary">
+      <i class="fas fa-check-double"></i> Tout marquer comme lu
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  {% if notifications %}
+    {% for n in notifications %}
+    <div class="notif-item {% if not n.lu %}unread{% endif %}">
+      <div class="notif-dot-item" {% if n.lu %}style="background:var(--text-muted)"{% endif %}></div>
+      <div class="notif-content">
+        <div class="notif-msg">
+          {% if n.type == 'conge' %}
+            <i class="fas fa-umbrella-beach" style="color:var(--primary);margin-right:6px"></i>
+          {% elif n.type == 'permission' %}
+            <i class="fas fa-door-open" style="color:var(--accent);margin-right:6px"></i>
+          {% else %}
+            <i class="fas fa-bell" style="color:var(--warning);margin-right:6px"></i>
+          {% endif %}
+          {{ n.message }}
+        </div>
+        <div class="notif-time">
+          <i class="fas fa-clock" style="margin-right:4px"></i>
+          {{ n.date_notification }}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        {% if not n.lu %}
+        <form method="POST" action="{{ url_for('notification.lire', id=n.id_notification) }}" style="display:inline">
+          <button type="submit" class="btn btn-secondary btn-icon btn-sm" title="Marquer comme lu">
+            <i class="fas fa-check"></i>
+          </button>
+        </form>
+        {% endif %}
+        <form method="POST" action="{{ url_for('notification.supprimer', id=n.id_notification) }}" style="display:inline">
+          <button type="button" class="btn btn-danger btn-icon btn-sm"
+            data-confirm="Supprimer cette notification ?" title="Supprimer">
+            <i class="fas fa-trash"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="td-empty" style="padding:60px">
+      <i class="fas fa-bell-slash"></i>
+      Vous n'avez aucune notification
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Pointage{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item">Gestion</span>
+  <span class="breadcrumb-item active">Pointage</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-fingerprint"></i> Gestion du Pointage</h1>
+    <p class="page-subtitle">Suivi des présences, absences et retards</p>
+  </div>
+  <div style="display:flex;gap:10px">
+    {% if session.role in ('RH', 'Admin') %}
+    <a href="{{ url_for('pointage.ajouter') }}" class="btn btn-primary">
+      <i class="fas fa-plus"></i> Ajouter un pointage
+    </a>
+    {% else %}
+      {% if not pointage_today %}
+      <form method="POST" action="{{ url_for('pointage.pointer') }}">
+        <input type="hidden" name="action" value="entree"/>
+        <button type="submit" class="btn btn-success"><i class="fas fa-sign-in-alt"></i> Pointer l'entrée</button>
+      </form>
+      {% elif not pointage_today.heure_sortie %}
+      <form method="POST" action="{{ url_for('pointage.pointer') }}">
+        <input type="hidden" name="action" value="sortie"/>
+        <button type="submit" class="btn btn-danger"><i class="fas fa-sign-out-alt"></i> Pointer la sortie</button>
+      </form>
+      {% else %}
+      <span class="badge badge-success" style="font-size:.85rem;padding:10px 16px">
+        <i class="fas fa-check"></i> Pointage du jour complet
+      </span>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Filter by date -->
+<div class="card" style="margin-bottom:16px;padding:16px">
+  <form method="GET" action="{{ url_for('pointage.liste') }}" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+    <div class="form-group" style="margin:0;flex:1;min-width:160px">
+      <label for="date">Filtrer par date</label>
+      <input type="date" id="date" name="date" class="form-control" value="{{ date_filter }}"/>
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filtrer</button>
+    {% if date_filter %}
+    <a href="{{ url_for('pointage.liste') }}" class="btn btn-secondary"><i class="fas fa-times"></i> Effacer</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="table-container">
+  <div class="table-toolbar">
+    <div class="table-title"><i class="fas fa-list"></i>
+      {% if date_filter %}Pointages du {{ date_filter }}{% else %}Tous les pointages{% endif %}
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        {% if session.role in ('RH', 'Admin') %}<th>Employé</th>{% endif %}
+        <th>Date</th>
+        <th>Heure d'entrée</th>
+        <th>Heure de sortie</th>
+        <th>Durée</th>
+        <th>Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in pointages %}
+      <tr>
+        {% if session.role in ('RH', 'Admin') %}
+        <td><div class="td-name">{{ p.prenom }} {{ p.nom }}</div></td>
+        {% endif %}
+        <td>{{ p.date_pointage }}</td>
+        <td>
+          {% if p.heure_entree %}
+          <span style="color:var(--success)"><i class="fas fa-arrow-right"></i> {{ p.heure_entree }}</span>
+          {% else %}–{% endif %}
+        </td>
+        <td>
+          {% if p.heure_sortie %}
+          <span style="color:var(--danger)"><i class="fas fa-arrow-left"></i> {{ p.heure_sortie }}</span>
+          {% else %}<span class="badge badge-warning">En cours</span>{% endif %}
+        </td>
+        <td>
+          {% if p.duree %}
+            <span style="color:var(--accent);font-weight:600">{{ p.duree }}</span>
+          {% else %}–{% endif %}
+        </td>
+        <td>
+          {% if p.statut == 'present' %}
+            <span class="badge badge-success"><i class="fas fa-check-circle"></i> Présent</span>
+          {% elif p.statut == 'absent' %}
+            <span class="badge badge-danger"><i class="fas fa-times-circle"></i> Absent</span>
+          {% elif p.statut == 'retard' %}
+            <span class="badge badge-warning"><i class="fas fa-exclamation-circle"></i> Retard</span>
+          {% else %}
+            <span class="badge badge-info">{{ p.statut }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="td-empty"><i class="fas fa-calendar-times"></i>Aucun pointage trouvé</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

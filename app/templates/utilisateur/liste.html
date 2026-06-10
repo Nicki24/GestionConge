@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Gestion des Employés{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item">Administration</span>
+  <span class="breadcrumb-item active">Employés</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-users"></i> Gestion des Employés</h1>
+    <p class="page-subtitle">Gérez les comptes utilisateurs, rôles et affectations</p>
+  </div>
+  <a href="{{ url_for('utilisateur.nouveau') }}" class="btn btn-primary">
+    <i class="fas fa-user-plus"></i> Nouvel employé
+  </a>
+</div>
+
+<!-- Search -->
+<div class="card" style="margin-bottom:16px;padding:16px">
+  <form method="GET" action="{{ url_for('utilisateur.liste') }}"
+        style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+    <div class="form-group search-wrap" style="margin:0;flex:1;min-width:200px">
+      <i class="fas fa-search"></i>
+      <input type="text" name="search" class="form-control" placeholder="Rechercher par nom, prénom ou email…"
+             value="{{ search }}"/>
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Rechercher</button>
+    {% if search %}
+    <a href="{{ url_for('utilisateur.liste') }}" class="btn btn-secondary"><i class="fas fa-times"></i> Effacer</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="table-container">
+  <div class="table-toolbar">
+    <div class="table-title"><i class="fas fa-users"></i> {{ utilisateurs|length }} utilisateur(s)</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Nom complet</th>
+        <th>Email</th>
+        <th>Contact</th>
+        <th>Rôle</th>
+        <th>Poste</th>
+        <th>Département</th>
+        <th>Embauche</th>
+        <th>Statut</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in utilisateurs %}
+      <tr>
+        <td style="color:var(--text-muted)">{{ loop.index }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="recent-avatar" style="width:32px;height:32px;font-size:.7rem">
+              {{ u.prenom[0]|upper if u.prenom else '?' }}{{ u.nom[0]|upper if u.nom else '?' }}
+            </div>
+            <div class="td-name">{{ u.prenom }} {{ u.nom }}</div>
+          </div>
+        </td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.contact or '–' }}</td>
+        <td>
+          {% if u.nom_role == 'Admin' %}
+            <span class="badge badge-purple">Admin</span>
+          {% elif u.nom_role == 'RH' %}
+            <span class="badge badge-success">RH</span>
+          {% else %}
+            <span class="badge badge-info">Employé</span>
+          {% endif %}
+        </td>
+        <td>{{ u.nom_poste or '–' }}</td>
+        <td>{{ u.nom_departement or '–' }}</td>
+        <td>{{ u.date_embauche or '–' }}</td>
+        <td>
+          {% if u.statut == 'actif' %}
+            <span class="badge badge-success"><i class="fas fa-circle" style="font-size:.5rem"></i> Actif</span>
+          {% else %}
+            <span class="badge badge-danger"><i class="fas fa-circle" style="font-size:.5rem"></i> Inactif</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <a href="{{ url_for('utilisateur.modifier', id=u.id_user) }}"
+               class="btn btn-secondary btn-icon btn-sm" title="Modifier">
+              <i class="fas fa-edit"></i>
+            </a>
+            {% if u.id_user != session.user_id %}
+            <form method="POST" action="{{ url_for('utilisateur.supprimer', id=u.id_user) }}" style="display:inline">
+              <button type="button" class="btn btn-danger btn-icon btn-sm"
+                data-confirm="Supprimer l'utilisateur {{ u.prenom }} {{ u.nom }} ?"
+                title="Supprimer">
+                <i class="fas fa-trash"></i>
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" class="td-empty"><i class="fas fa-users-slash"></i>Aucun utilisateur trouvé</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Nouvelle demande de permission{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ url_for('permission.liste') }}">Permissions</a></span>
+  <span class="breadcrumb-item active">Nouvelle demande</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-door-open"></i> Nouvelle demande de permission</h1>
+    <p class="page-subtitle">Indiquez la date et les horaires de votre sortie</p>
+  </div>
+  <a href="{{ url_for('permission.liste') }}" class="btn btn-secondary">
+    <i class="fas fa-arrow-left"></i> Retour
+  </a>
+</div>
+
+<div class="form-card">
+  <form method="POST" action="{{ url_for('permission.nouvelle') }}">
+    <div class="form-grid">
+      <div class="form-group full">
+        <label for="date_permission">Date de la permission *</label>
+        <input type="date" id="date_permission" name="date_permission" class="form-control" min="{{ today }}" required/>
+      </div>
+      <div class="form-group">
+        <label for="heure_sortie">Heure de sortie *</label>
+        <input type="time" id="heure_sortie" name="heure_sortie" class="form-control" required/>
+      </div>
+      <div class="form-group">
+        <label for="heure_retour">Heure de retour *</label>
+        <input type="time" id="heure_retour" name="heure_retour" class="form-control" required/>
+      </div>
+      <div class="form-group full">
+        <label for="motif">Motif *</label>
+        <textarea id="motif" name="motif" class="form-control" required
+                  placeholder="Ex : consultation médicale, déplacement urgent..."></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-paper-plane"></i> Soumettre
+      </button>
+      <a href="{{ url_for('permission.liste') }}" class="btn btn-secondary">
+        <i class="fas fa-times"></i> Annuler
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

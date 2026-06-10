@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}Mon Tableau de bord{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-item active">Tableau de bord</span>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-th-large"></i> Mon Tableau de bord</h1>
+    <p class="page-subtitle">Bonjour {{ session.prenom }} 👋 – voici un résumé de votre activité</p>
+  </div>
+</div>
+
+<!-- Live Clock + Pointage -->
+<div class="clock-widget">
+  <i class="fas fa-clock"></i>
+  <div>
+    <div class="clock-time" id="bigTime">--:--:--</div>
+    <div class="clock-date" id="bigDate"></div>
+  </div>
+  <div style="margin-left:auto">
+    {% if not pointage_today %}
+    <form method="POST" action="{{ url_for('pointage.pointer') }}" style="display:inline">
+      <input type="hidden" name="action" value="entree"/>
+      <button type="submit" class="btn btn-success">
+        <i class="fas fa-sign-in-alt"></i> Pointer l'entrée
+      </button>
+    </form>
+    {% elif not pointage_today.heure_sortie %}
+    <span style="color:rgba(255,255,255,.7);font-size:.8rem;margin-right:12px">
+      Entré à {{ pointage_today.heure_entree }}
+    </span>
+    <form method="POST" action="{{ url_for('pointage.pointer') }}" style="display:inline">
+      <input type="hidden" name="action" value="sortie"/>
+      <button type="submit" class="btn btn-danger">
+        <i class="fas fa-sign-out-alt"></i> Pointer la sortie
+      </button>
+    </form>
+    {% else %}
+    <span style="color:rgba(255,255,255,.8);font-size:.85rem">
+      <i class="fas fa-check-circle"></i> Pointage complet – {{ pointage_today.heure_entree }} → {{ pointage_today.heure_sortie }}
+    </span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon purple"><i class="fas fa-umbrella-beach"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.mes_conges }}</div>
+      <div class="stat-label">Mes demandes de congé</div>
+    </div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.conges_approuves }}</div>
+      <div class="stat-label">Congés approuvés</div>
+    </div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon orange"><i class="fas fa-hourglass-half"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.conges_en_attente }}</div>
+      <div class="stat-label">En attente</div>
+    </div>
+  </div>
+  <div class="stat-card cyan">
+    <div class="stat-icon cyan"><i class="fas fa-door-open"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.permissions }}</div>
+      <div class="stat-label">Mes permissions</div>
+    </div>
+  </div>
+</div>
+
+<!-- Soldes annuels -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fas fa-chart-pie"></i> Mes soldes de congés {{ today.year }}</h2>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:16px">
+    {% for id, s in soldes.items() %}
+    <div style="background:var(--bg-base);border-radius:8px;padding:14px;text-align:center">
+      <div style="font-size:.75rem;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px">{{ s.nom }}</div>
+      {% if s.plafond is none %}
+        <div style="font-size:1.2rem;font-weight:700;color:var(--success)">Illimité</div>
+      {% else %}
+        {% set pct = (s.used / s.plafond * 100) | round %}
+        <div style="font-size:1.5rem;font-weight:800;color:{% if s.restant <= 0 %}var(--danger){% elif s.restant <= 3 %}var(--warning){% else %}var(--success){% endif %}">
+          {{ s.restant }}
+        </div>
+        <div style="font-size:.75rem;color:var(--text-muted)">utilisé {{ s.used }}/{{ s.plafond }}</div>
+        <div style="margin-top:8px;height:4px;background:var(--border);border-radius:2px;overflow:hidden">
+          <div style="height:100%;width:{{ pct if pct <= 100 else 100 }}%;background:{% if s.restant <= 0 %}var(--danger){% elif s.restant <= 3 %}var(--warning){% else %}var(--success){% endif %};border-radius:2px"></div>
+        </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Mes derniers congés -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fas fa-umbrella-beach"></i> Mes congés récents</h2>
+      <a href="{{ url_for('conge.nouveau') }}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus"></i> Demander
+      </a>
+    </div>
+    <div class="recent-list">
+      {% for c in mes_conges %}
+      <div class="recent-item">
+        <div class="recent-body">
+          <div class="recent-name">{{ c.type_nom }}</div>
+          <div class="recent-meta">{{ c.date_debut }} → {{ c.date_fin }} · {{ c.nombre_jours }} j.</div>
+        </div>
+        {% if c.statut == 'en_attente' %}
+          <span class="badge badge-warning"><i class="fas fa-clock"></i> Attente</span>
+        {% elif c.statut == 'approuve' %}
+          <span class="badge badge-success"><i class="fas fa-check"></i> Approuvé</span>
+        {% else %}
+          <span class="badge badge-danger"><i class="fas fa-times"></i> Refusé</span>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="td-empty"><i class="fas fa-inbox"></i>Aucun congé</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Pointages récents -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fas fa-fingerprint"></i> Mes pointages récents</h2>
+      <a href="{{ url_for('pointage.liste') }}" class="btn btn-outline btn-sm">Voir tout</a>
+    </div>
+    <div class="recent-list">
+      {% for p in mes_pointages %}
+      <div class="recent-item">
+        <div class="recent-body">
+          <div class="recent-name">{{ p.date_pointage }}</div>
+          <div class="recent-meta">
+            Entrée : {{ p.heure_entree or '–' }} &nbsp;|&nbsp; Sortie : {{ p.heure_sortie or '–' }}
+          </div>
+        </div>
+        {% if p.statut == 'present' %}
+          <span class="badge badge-success">Présent</span>
+        {% elif p.statut == 'absent' %}
+          <span class="badge badge-danger">Absent</span>
+        {% else %}
+          <span class="badge badge-warning">Retard</span>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="td-empty"><i class="fas fa-calendar-times"></i>Aucun pointage</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div class="card grid-full">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fas fa-bell"></i> Mes notifications</h2>
+      <a href="{{ url_for('notification.liste') }}" class="btn btn-outline btn-sm">Tout voir</a>
+    </div>
+    {% for n in notifications %}
+    <div class="notif-item {% if not n.lu %}unread{% endif %}">
+      <div class="notif-dot-item" {% if n.lu %}style="background:var(--text-muted)"{% endif %}></div>
+      <div class="notif-content">
+        <div class="notif-msg">{{ n.message }}</div>
+        <div class="notif-time">{{ n.date_notification }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="td-empty"><i class="fas fa-bell-slash"></i>Aucune notification</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

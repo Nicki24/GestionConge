@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Gestion des Congés{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item">Gestion</span>
+  <span class="breadcrumb-item active">Congés</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-umbrella-beach"></i> Gestion des Congés</h1>
+    <p class="page-subtitle">
+      {% if session.role in ('RH', 'Admin') %}Toutes les demandes de congé{% else %}Mes demandes de congé{% endif %}
+    </p>
+  </div>
+  {% if session.role not in ('RH', 'Admin') %}
+  <a href="{{ url_for('conge.nouveau') }}" class="btn btn-primary">
+    <i class="fas fa-plus"></i> Nouvelle demande
+  </a>
+  {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="table-container">
+  <div class="table-toolbar">
+    <div class="table-title"><i class="fas fa-list"></i> Liste des congés</div>
+    <div class="table-actions">
+      <div class="filter-bar">
+        <a href="{{ url_for('conge.liste') }}"
+           class="btn btn-sm {% if not statut_filter %}btn-primary{% else %}btn-outline{% endif %}">
+          Tous
+        </a>
+        <a href="{{ url_for('conge.liste', statut='en_attente') }}"
+           class="btn btn-sm {% if statut_filter=='en_attente' %}btn-warning{% else %}btn-outline{% endif %}">
+          <i class="fas fa-hourglass-half"></i> En attente
+        </a>
+        <a href="{{ url_for('conge.liste', statut='approuve') }}"
+           class="btn btn-sm {% if statut_filter=='approuve' %}btn-success{% else %}btn-outline{% endif %}">
+          <i class="fas fa-check"></i> Approuvés
+        </a>
+        <a href="{{ url_for('conge.liste', statut='refuse') }}"
+           class="btn btn-sm {% if statut_filter=='refuse' %}btn-danger{% else %}btn-outline{% endif %}">
+          <i class="fas fa-times"></i> Refusés
+        </a>
+      </div>
+      {% if session.role not in ('RH', 'Admin') %}
+      <a href="{{ url_for('conge.nouveau') }}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus"></i> Demander
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        {% if session.role in ('RH', 'Admin') %}
+        <th>Employé</th>
+        {% endif %}
+        <th>Type</th>
+        <th>Début</th>
+        <th>Fin</th>
+        <th>Jours</th>
+        <th>Motif</th>
+        <th>Statut</th>
+        <th>Demandé le</th>
+        {% if session.role in ('RH', 'Admin') %}
+        <th>Valideur</th>
+        <th>Date validation</th>
+        <th>Commentaire</th>
+        {% endif %}
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in conges %}
+      <tr>
+        {% if session.role in ('RH', 'Admin') %}
+        <td>
+          <div class="td-name">{{ c.prenom }} {{ c.nom }}</div>
+        </td>
+        {% endif %}
+        <td><span class="badge badge-purple">{{ c.type_nom or '–' }}</span></td>
+        <td>{{ c.date_debut }}</td>
+        <td>{{ c.date_fin }}</td>
+        <td><strong>{{ c.nombre_jours }}</strong></td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ c.motif }}">
+          {{ c.motif or '–' }}
+        </td>
+        <td>
+          {% if c.statut == 'en_attente' %}
+            <span class="badge badge-warning"><i class="fas fa-clock"></i> En attente</span>
+          {% elif c.statut == 'approuve' %}
+            <span class="badge badge-success"><i class="fas fa-check"></i> Approuvé</span>
+          {% else %}
+            <span class="badge badge-danger"><i class="fas fa-times"></i> Refusé</span>
+          {% endif %}
+        </td>
+        <td>{{ c.date_demande.strftime('%d/%m/%Y') if c.date_demande else '–' }}</td>
+        {% if session.role in ('RH', 'Admin') %}
+        <td>
+          {% if c.valideur_prenom %}{{ c.valideur_prenom }} {{ c.valideur_nom }}{% else %}–{% endif %}
+        </td>
+        <td>{{ c.date_validation.strftime('%d/%m/%Y %H:%M') if c.date_validation else '–' }}</td>
+        <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ c.commentaire }}">
+          {{ c.commentaire or '–' }}
+        </td>
+        {% endif %}
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            {% if session.role in ('RH', 'Admin') and c.statut == 'en_attente' %}
+            <button class="btn btn-success btn-icon btn-sm"
+              data-validate="{{ c.id_conge }}"
+              data-action="approuver"
+              data-url="{{ url_for('conge.valider', id=c.id_conge) }}"
+              title="Approuver">
+              <i class="fas fa-check"></i>
+            </button>
+            <button class="btn btn-danger btn-icon btn-sm"
+              data-validate="{{ c.id_conge }}"
+              data-action="refuser"
+              data-url="{{ url_for('conge.valider', id=c.id_conge) }}"
+              title="Refuser">
+              <i class="fas fa-times"></i>
+            </button>
+            {% endif %}
+            <form method="POST" action="{{ url_for('conge.supprimer', id=c.id_conge) }}" style="display:inline">
+              <button type="button" class="btn btn-secondary btn-icon btn-sm"
+                data-confirm="Supprimer cette demande de congé ?"
+                title="Supprimer">
+                <i class="fas fa-trash"></i>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="12" class="td-empty">
+          <i class="fas fa-inbox"></i>
+          Aucune demande de congé trouvée
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

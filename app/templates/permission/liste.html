@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Gestion des Permissions{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item">Gestion</span>
+  <span class="breadcrumb-item active">Permissions</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-door-open"></i> Gestion des Permissions</h1>
+    <p class="page-subtitle">
+      {% if session.role in ('RH', 'Admin') %}Toutes les demandes de permission{% else %}Mes demandes de permission{% endif %}
+    </p>
+  </div>
+  {% if session.role not in ('RH', 'Admin') %}
+  <a href="{{ url_for('permission.nouvelle') }}" class="btn btn-primary">
+    <i class="fas fa-plus"></i> Nouvelle permission
+  </a>
+  {% endif %}
+</div>
+
+<div class="table-container">
+  <div class="table-toolbar">
+    <div class="table-title"><i class="fas fa-list"></i> Liste des permissions</div>
+    <div class="table-actions">
+      <div class="filter-bar">
+        <a href="{{ url_for('permission.liste') }}"
+           class="btn btn-sm {% if not statut_filter %}btn-primary{% else %}btn-outline{% endif %}">Tous</a>
+        <a href="{{ url_for('permission.liste', statut='en_attente') }}"
+           class="btn btn-sm {% if statut_filter=='en_attente' %}btn-warning{% else %}btn-outline{% endif %}">
+          <i class="fas fa-hourglass-half"></i> En attente
+        </a>
+        <a href="{{ url_for('permission.liste', statut='approuve') }}"
+           class="btn btn-sm {% if statut_filter=='approuve' %}btn-success{% else %}btn-outline{% endif %}">
+          <i class="fas fa-check"></i> Approuvés
+        </a>
+        <a href="{{ url_for('permission.liste', statut='refuse') }}"
+           class="btn btn-sm {% if statut_filter=='refuse' %}btn-danger{% else %}btn-outline{% endif %}">
+          <i class="fas fa-times"></i> Refusés
+        </a>
+      </div>
+      {% if session.role not in ('RH', 'Admin') %}
+      <a href="{{ url_for('permission.nouvelle') }}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus"></i> Demander
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        {% if session.role in ('RH', 'Admin') %}<th>Employé</th>{% endif %}
+        <th>Date</th>
+        <th>Heure sortie</th>
+        <th>Heure retour</th>
+        <th>Motif</th>
+        <th>Statut</th>
+        <th>Demandé le</th>
+        {% if session.role in ('RH', 'Admin') %}<th>Valideur</th><th>Date validation</th><th>Commentaire</th>{% endif %}
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in permissions %}
+      <tr>
+        {% if session.role in ('RH', 'Admin') %}
+        <td><div class="td-name">{{ p.prenom }} {{ p.nom }}</div></td>
+        {% endif %}
+        <td>{{ p.date_permission }}</td>
+        <td>{{ p.heure_sortie }}</td>
+        <td>{{ p.heure_retour }}</td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ p.motif }}">
+          {{ p.motif or '–' }}
+        </td>
+        <td>
+          {% if p.statut == 'en_attente' %}
+            <span class="badge badge-warning"><i class="fas fa-clock"></i> En attente</span>
+          {% elif p.statut == 'approuve' %}
+            <span class="badge badge-success"><i class="fas fa-check"></i> Approuvé</span>
+          {% else %}
+            <span class="badge badge-danger"><i class="fas fa-times"></i> Refusé</span>
+          {% endif %}
+        </td>
+        <td>{{ p.date_demande.strftime('%d/%m/%Y') if p.date_demande else '–' }}</td>
+        {% if session.role in ('RH', 'Admin') %}
+        <td>{% if p.valideur_prenom %}{{ p.valideur_prenom }} {{ p.valideur_nom }}{% else %}–{% endif %}</td>
+        <td>{{ p.date_validation.strftime('%d/%m/%Y %H:%M') if p.date_validation else '–' }}</td>
+        <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ p.commentaire }}">
+          {{ p.commentaire or '–' }}
+        </td>
+        {% endif %}
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            {% if session.role in ('RH', 'Admin') and p.statut == 'en_attente' %}
+            <button class="btn btn-success btn-icon btn-sm"
+              data-validate="{{ p.id_permission }}"
+              data-action="approuver"
+              data-url="{{ url_for('permission.valider', id=p.id_permission) }}"
+              title="Approuver"><i class="fas fa-check"></i></button>
+            <button class="btn btn-danger btn-icon btn-sm"
+              data-validate="{{ p.id_permission }}"
+              data-action="refuser"
+              data-url="{{ url_for('permission.valider', id=p.id_permission) }}"
+              title="Refuser"><i class="fas fa-times"></i></button>
+            {% endif %}
+            <form method="POST" action="{{ url_for('permission.supprimer', id=p.id_permission) }}" style="display:inline">
+              <button type="button" class="btn btn-secondary btn-icon btn-sm"
+                data-confirm="Supprimer cette demande de permission ?"
+                title="Supprimer"><i class="fas fa-trash"></i></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="11" class="td-empty"><i class="fas fa-inbox"></i>Aucune permission trouvée</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

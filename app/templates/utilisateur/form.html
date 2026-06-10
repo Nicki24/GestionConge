@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}{% if user %}Modifier{% else %}Nouvel{% endif %} utilisateur{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ url_for('utilisateur.liste') }}">Employés</a></span>
+  <span class="breadcrumb-item active">{% if user %}Modifier{% else %}Nouveau{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">
+      <i class="fas fa-user-{% if user %}edit{% else %}plus{% endif %}"></i>
+      {% if user %}Modifier l'employé{% else %}Nouvel employé{% endif %}
+    </h1>
+    <p class="page-subtitle">{% if user %}Mise à jour des informations de {{ user.prenom }} {{ user.nom }}{% else %}Créer un nouveau compte utilisateur{% endif %}</p>
+  </div>
+  <a href="{{ url_for('utilisateur.liste') }}" class="btn btn-secondary">
+    <i class="fas fa-arrow-left"></i> Retour
+  </a>
+</div>
+
+<div class="form-card" style="max-width:780px">
+  <form method="POST"
+        action="{% if user %}{{ url_for('utilisateur.modifier', id=user.id_user) }}{% else %}{{ url_for('utilisateur.nouveau') }}{% endif %}"
+        >
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="nom">Nom *</label>
+        <input type="text" id="nom" name="nom" class="form-control" required
+               value="{{ user.nom if user else '' }}" placeholder="Nom de famille"/>
+      </div>
+      <div class="form-group">
+        <label for="prenom">Prénom *</label>
+        <input type="text" id="prenom" name="prenom" class="form-control" required
+               value="{{ user.prenom if user else '' }}" placeholder="Prénom"/>
+      </div>
+      <div class="form-group">
+        <label for="email">Email *</label>
+        <input type="email" id="email" name="email" class="form-control" required
+               value="{{ user.email if user else '' }}" placeholder="email@exemple.com"/>
+      </div>
+      <div class="form-group">
+        <label for="contact">Contact / Téléphone</label>
+        <input type="tel" id="contact" name="contact" class="form-control"
+               value="{{ user.contact if user else '' }}" placeholder="+261 34 00 00 001"
+               pattern="[\d\s\+\(\)\-]{7,20}" title="Numéro de téléphone valide (7 à 20 caractères)"/>
+      </div>
+      <div class="form-group">
+        <label for="mot_de_passe">Mot de passe {% if user %}(laisser vide = inchangé){% else %}*{% endif %}</label>
+        <div class="input-group">
+          <input type="password" id="mot_de_passe" name="mot_de_passe" class="form-control"
+                 {% if not user %}required{% endif %} minlength="6" placeholder="••••••••"/>
+          <i class="fas fa-eye toggle-password" style="position:absolute;right:12px;color:var(--text-muted);cursor:pointer"></i>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="salaire">Salaire (Ar)</label>
+        <input type="number" id="salaire" name="salaire" class="form-control"
+               step="0.01" min="0"
+               value="{{ user.salaire if user else '' }}" placeholder="0.00"/>
+      </div>
+      <div class="form-group">
+        <label for="id_role">Rôle *</label>
+        <select id="id_role" name="id_role" class="form-control" required>
+          <option value="">— Sélectionner —</option>
+          {% for r in roles %}
+          <option value="{{ r.id_role }}" {% if user and user.id_role == r.id_role %}selected{% endif %}>
+            {{ r.nom_role }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="id_poste">Poste</label>
+        <select id="id_poste" name="id_poste" class="form-control">
+          <option value="">— Aucun —</option>
+          {% for p in postes %}
+          <option value="{{ p.id_poste }}" {% if user and user.id_poste == p.id_poste %}selected{% endif %}>
+            {{ p.nom_poste }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="id_departement">Département</label>
+        <select id="id_departement" name="id_departement" class="form-control">
+          <option value="">— Aucun —</option>
+          {% for d in departements %}
+          <option value="{{ d.id_departement }}" {% if user and user.id_departement == d.id_departement %}selected{% endif %}>
+            {{ d.nom_departement }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="date_embauche">Date d'embauche</label>
+        <input type="date" id="date_embauche" name="date_embauche" class="form-control"
+               value="{{ user.date_embauche if user else '' }}"/>
+      </div>
+      <div class="form-group">
+        <label for="statut">Statut *</label>
+        <select id="statut" name="statut" class="form-control" required>
+          <option value="actif" {% if not user or user.statut=='actif' %}selected{% endif %}>Actif</option>
+          <option value="inactif" {% if user and user.statut=='inactif' %}selected{% endif %}>Inactif</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-save"></i> {% if user %}Mettre à jour{% else %}Créer l'employé{% endif %}
+      </button>
+      <a href="{{ url_for('utilisateur.liste') }}" class="btn btn-secondary">
+        <i class="fas fa-times"></i> Annuler
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

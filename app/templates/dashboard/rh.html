@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord RH{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-item active">Tableau de bord</span>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fas fa-th-large"></i> Tableau de bord RH</h1>
+    <p class="page-subtitle">Vue d'ensemble du système de gestion des congés et présences</p>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon purple"><i class="fas fa-users"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.total_employes }}</div>
+      <div class="stat-label">Employés actifs</div>
+    </div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon orange"><i class="fas fa-hourglass-half"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.conges_en_attente }}</div>
+      <div class="stat-label">Congés en attente</div>
+    </div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.conges_approuves }}</div>
+      <div class="stat-label">Congés approuvés</div>
+    </div>
+  </div>
+  <div class="stat-card cyan">
+    <div class="stat-icon cyan"><i class="fas fa-fingerprint"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.presences_aujourd_hui }}</div>
+      <div class="stat-label">Présences aujourd'hui</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon purple"><i class="fas fa-door-open"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.permissions_en_attente }}</div>
+      <div class="stat-label">Permissions en attente</div>
+    </div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon red"><i class="fas fa-times-circle"></i></div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.conges_refuses }}</div>
+      <div class="stat-label">Congés refusés</div>
+    </div>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Dernières demandes de congé -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fas fa-umbrella-beach"></i> Derniers congés</h2>
+      <a href="{{ url_for('conge.liste') }}" class="btn btn-outline btn-sm">Voir tout</a>
+    </div>
+    <div class="recent-list">
+      {% for c in recent_conges %}
+      <div class="recent-item">
+        <div class="recent-avatar">{{ c.prenom[0]|upper }}{{ c.nom[0]|upper }}</div>
+        <div class="recent-body">
+          <div class="recent-name">{{ c.prenom }} {{ c.nom }}</div>
+          <div class="recent-meta">{{ c.type_nom }} · {{ c.nombre_jours }} jour(s) · {{ c.date_debut }}</div>
+        </div>
+        <div class="recent-action">
+          {% if c.statut == 'en_attente' %}
+            <span class="badge badge-warning"><i class="fas fa-clock"></i> En attente</span>
+          {% elif c.statut == 'approuve' %}
+            <span class="badge badge-success"><i class="fas fa-check"></i> Approuvé</span>
+          {% else %}
+            <span class="badge badge-danger"><i class="fas fa-times"></i> Refusé</span>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="td-empty"><i class="fas fa-inbox"></i>Aucune demande</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Dernières permissions -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fas fa-door-open"></i> Dernières permissions</h2>
+      <a href="{{ url_for('permission.liste') }}" class="btn btn-outline btn-sm">Voir tout</a>
+    </div>
+    <div class="recent-list">
+      {% for p in recent_permissions %}
+      <div class="recent-item">
+        <div class="recent-avatar">{{ p.prenom[0]|upper }}{{ p.nom[0]|upper }}</div>
+        <div class="recent-body">
+          <div class="recent-name">{{ p.prenom }} {{ p.nom }}</div>
+          <div class="recent-meta">{{ p.date_permission }} · {{ p.heure_sortie }} → {{ p.heure_retour }}</div>
+        </div>
+        <div class="recent-action">
+          {% if p.statut == 'en_attente' %}
+            <span class="badge badge-warning"><i class="fas fa-clock"></i> Attente</span>
+          {% elif p.statut == 'approuve' %}
+            <span class="badge badge-success"><i class="fas fa-check"></i> OK</span>
+          {% else %}
+            <span class="badge badge-danger"><i class="fas fa-times"></i> Refusé</span>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="td-empty"><i class="fas fa-inbox"></i>Aucune permission</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div class="card grid-full">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fas fa-bell"></i> Notifications récentes</h2>
+      <a href="{{ url_for('notification.liste') }}" class="btn btn-outline btn-sm">Tout voir</a>
+    </div>
+    {% for n in notifications %}
+    <div class="notif-item {% if not n.lu %}unread{% endif %}">
+      <div class="notif-dot-item" {% if n.lu %}style="background:var(--text-muted)"{% endif %}></div>
+      <div class="notif-content">
+        <div class="notif-msg">{{ n.message }}</div>
+        <div class="notif-time">{{ n.date_notification }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="td-empty"><i class="fas fa-bell-slash"></i>Aucune notification</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
